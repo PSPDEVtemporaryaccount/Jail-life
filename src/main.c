@@ -21,7 +21,7 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 static unsigned int __attribute__((aligned(16))) display_list[LIST_BYTES];
 typedef struct { unsigned int color; float x,y,z; } Vertex;
 static Vertex cube[36];
-static Vertex sphere[(SPHERE_LAT+1)*(SPHERE_LON+1)];
+static Vertex sphere[SPHERE_LAT*SPHERE_LON*6];
 static unsigned int buttons_old;
 
 static void make_meshes(void)
@@ -32,15 +32,20 @@ static void make_meshes(void)
     int n=0,f,k;
     for(f=0;f<6;f++) for(k=0;k<6;k++){int q=faces[f][k];cube[n].color=shades[f];cube[n].x=p[q][0];cube[n].y=p[q][1];cube[n].z=p[q][2];n++;}
     n=0;
-    for(int a=0;a<=SPHERE_LAT;a++){
-        float v=(float)a/(float)SPHERE_LAT, phi=v*PI;
-        for(int b=0;b<=SPHERE_LON;b++){
-            float u=(float)b/(float)SPHERE_LON, theta=u*2.0f*PI;
-            sphere[n].color=0xFFFFFFFF;
-            sphere[n].x=sinf(phi)*cosf(theta);
-            sphere[n].y=cosf(phi);
-            sphere[n].z=sinf(phi)*sinf(theta);
-            n++;
+    for(int a=0;a<SPHERE_LAT;a++){
+        float v0=(float)a/(float)SPHERE_LAT, v1=(float)(a+1)/(float)SPHERE_LAT;
+        float p0=v0*PI, p1=v1*PI;
+        for(int b=0;b<SPHERE_LON;b++){
+            float u0=(float)b/(float)SPHERE_LON, u1=(float)(b+1)/(float)SPHERE_LON;
+            float t0=u0*2.0f*PI, t1=u1*2.0f*PI;
+            float xyz[4][3]={
+                {sinf(p0)*cosf(t0),cosf(p0),sinf(p0)*sinf(t0)},
+                {sinf(p1)*cosf(t0),cosf(p1),sinf(p1)*sinf(t0)},
+                {sinf(p1)*cosf(t1),cosf(p1),sinf(p1)*sinf(t1)},
+                {sinf(p0)*cosf(t1),cosf(p0),sinf(p0)*sinf(t1)}
+            };
+            const int order[6]={0,1,2,0,2,3};
+            for(int k=0;k<6;k++){int q=order[k];sphere[n].color=0xFFFFFFFF;sphere[n].x=xyz[q][0];sphere[n].y=xyz[q][1];sphere[n].z=xyz[q][2];n++;}
         }
     }
 }
@@ -48,21 +53,19 @@ static void make_meshes(void)
 static void box(float x,float y,float z,float sx,float sy,float sz,unsigned int color)
 {
     ScePspFVector3 pos={x,y,z}, scale={sx,sy,sz};
-    Vertex temp[36];
-    for(int i=0;i<36;i++){temp[i]=cube[i];temp[i].color=color;}
+    sceGuColor(color);
     sceGumPushMatrix(); sceGumTranslate(&pos); sceGumScale(&scale);
-    sceGumDrawArray(GU_TRIANGLES,GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_3D,36,0,temp);
+    sceGumDrawArray(GU_TRIANGLES,GU_VERTEX_32BITF|GU_TRANSFORM_3D,36,0,cube);
     sceGumPopMatrix();
 }
 
 static void oval(float x,float y,float z,float sx,float sy,float sz,unsigned int color)
 {
     ScePspFVector3 pos={x,y,z}, scale={sx,sy,sz};
-    Vertex temp[(SPHERE_LAT+1)*(SPHERE_LON+1)];
-    for(int i=0;i<(SPHERE_LAT+1)*(SPHERE_LON+1);i++){temp[i]=sphere[i];temp[i].color=color;}
+    sceGuColor(color);
     sceGumPushMatrix(); sceGumTranslate(&pos); sceGumScale(&scale);
-    sceGumDrawArray(GU_TRIANGLE_STRIP,GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_3D,
-        (SPHERE_LAT+1)*(SPHERE_LON+1),0,temp);
+    sceGumDrawArray(GU_TRIANGLES,GU_VERTEX_32BITF|GU_TRANSFORM_3D,
+        SPHERE_LAT*SPHERE_LON*6,0,sphere);
     sceGumPopMatrix();
 }
 
@@ -155,7 +158,11 @@ int main(void)
 
         if(scene==0){
             float sway=sinf(t*0.5f)*0.12f;
-            begin_frame(0xFF211A17); room(0xFF665B52,0xFF776B60);
+            begin_frame(0xFF211A17);
+            if(t<5.0f) set_camera(4.0f,2.4f,6.0f,0,0.7f,0.7f);
+            else if(t<10.0f) set_camera(1.0f,1.8f,4.0f,-0.4f,0.8f,0.2f);
+            else set_camera(-1.5f,2.0f,4.2f,0,0.7f,0.5f);
+            room(0xFF665B52,0xFF776B60);
             /* Living room furniture and television. */
             box(-3,0.65f,-5.7f,1.35f,0.75f,0.18f,0xFF17191D);
             box(-3,0.65f,-5.48f,1.18f,0.58f,0.025f,0xFF263D4A);
@@ -165,28 +172,23 @@ int main(void)
             person(0.0f,-0.2f,1.0f,0.78f,0xFF39495B,sway);
             /* Remote in hand and a soft pool of warm ceiling light. */
             box(0.43f,0.49f,0.7f,0.08f,0.035f,0.22f,0xFF171717);
-            if(t<5.0f) set_camera(4.0f,2.4f,6.0f,0,0.7f,0.7f);
-            else if(t<10.0f) set_camera(1.0f,1.8f,4.0f,-0.4f,0.8f,0.2f);
-            else set_camera(-1.5f,2.0f,4.2f,0,0.7f,0.5f);
             if(t>10.0f){ /* The news shocks him; remote falls. */
                 box(0.48f,0.0f,0.7f,0.07f,0.025f,0.20f,0xFF171717);
                 person(0,-0.2f,1.0f,0.78f,0xFF39495B,0);
             }
         }else if(scene==1){
-            begin_frame(0xFF18191D); room(0xFF554F4B,0xFF514B47);
+            begin_frame(0xFF18191D); set_camera(0.0f,2.5f,5.8f,0,0.8f,-3.3f); room(0xFF554F4B,0xFF514B47);
             box(0,1.8f,-5.7f,6.4f,0.12f,0.18f,0xFF3B3028);
             box(0,0.0f,-4.8f,3.2f,0.18f,0.7f,0xFF694C37);
             person(0,0.1f,-4.4f,0.9f,0xFF20252E,0);
             person(-2.2f,-0.2f,-2.8f,0.75f,0xFF5C493E,0);
             person(2.2f,-0.2f,-2.8f,0.75f,0xFF5C493E,0);
-            set_camera(0.0f,2.5f,5.8f,0,0.8f,-3.3f);
         }else if(scene==2){
-            begin_frame(0xFF10151D); room(0xFF303943,0xFF343B43);
+            begin_frame(0xFF10151D); set_camera(0.0f,2.3f,6.5f,0,0.7f,0.0f); room(0xFF303943,0xFF343B43);
             for(int i=0;i<5;i++) box(-4.5f+i*2.2f,1.4f,-6.5f,0.025f,1.4f,0.02f,0xFF8A9AA8);
             person(0,-0.1f,0.8f,0.9f,0xFF303744,0);
             person(-1.1f,-0.1f,1.5f,0.95f,0xFF17202A,0);
             person(1.1f,-0.1f,1.5f,0.95f,0xFF17202A,0);
-            set_camera(0.0f,2.3f,6.5f,0,0.7f,0.0f);
         }else{
             float forward=((float)pad.Ly-128.0f)/127.0f;
             float side=((float)pad.Lx-128.0f)/127.0f;
@@ -196,6 +198,7 @@ int main(void)
             if(pz<-4.5f)pz=-4.5f;if(pz>4.5f)pz=4.5f;
             walk+=fabsf(forward)+fabsf(side);
             begin_frame(0xFF171C22);
+            set_camera(px+5.0f,2.7f,pz+6.0f,px,0.7f,pz-0.5f);
             room(0xFF555C63,0xFF50565C);
             /* Cell door, barred window, bunk and a small desk. */
             box(0,1.5f,-6.65f,1.0f,1.45f,0.12f,0xFF252B31);
@@ -204,7 +207,6 @@ int main(void)
             box(-4.7f,0.8f,-2.5f,1.7f,0.12f,0.12f,0xFF858D91);
             box(4.4f,0.4f,-2.8f,1.0f,0.12f,0.55f,0xFF594738);
             person(px,-0.15f,pz,0.92f,0xFF9B7049,sinf(walk*7.0f));
-            set_camera(px+5.0f,2.7f,pz+6.0f,px,0.7f,pz-0.5f);
         }
         end_frame();
         buttons_old=pad.Buttons;
