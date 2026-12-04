@@ -127,7 +127,6 @@ int main(void)
         draw_cube(0.0f, -0.75f, 0.0f, 0.42f, 0.75f, 0.28f);
         draw_cube(0.0f, 0.25f, 0.0f, 0.32f, 0.32f, 0.30f);
 
-        sceGumFinish();
         sceGuFinish();
         sceGuSync(0, 0);
         sceDisplayWaitVblankStart();
