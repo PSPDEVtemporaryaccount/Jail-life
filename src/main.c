@@ -170,7 +170,7 @@ static const Caption captions[]={
  {4,8,"LE JOURNAL ANNONCE UN","BRAQUAGE DE BANQUE.","13 57"},
  {8,12,"LES CAMERAS ONT ETE GELEES","PAR UNE SUBSTANCE NOIRE.","FLASH INFO"},
  {12,16,"BILAN ANNONCE : 3 MORTS,","12 BLESSES ET 25 DOLLARS.","FLASH INFO"},
- {16,20,"UN CHEVEU NOIR A ETE RETROUVE.","L ADN CORRESPOND AU PERSONNAGE.","FLASH INFO"},
+ {16,20,"UN CHEVEU NOIR A ETE RETROUVE.","ANALYSE ADN : CORRESPONDANCE INCONTESTABLE.","FLASH INFO"},
  {20,24,"A 13 12, IL VENAIT DE PRENDRE","SON DESSERT. IL ETAIT ASSIS DEPUIS 12 33.","13 12"},
  {24,28,"IL SE FIGE. LA TELECOMMANDE","LUI ECHAPPE DES MAINS.",""},
  {28,32,"14 06 - LE FBI ARRIVE CHEZ LUI.","SA FEMME ET SON FILS SONT LA.","14 06"},
@@ -195,7 +195,7 @@ static void draw_living(float t)
     cube_at(2,0,-1.7f,1.5f,0.16f,0.8f,0xFF68452F);
     cube_at(-1,0.35f,1.1f,1.8f,0.35f,0.75f,0xFF55413A);
     person(0,-0.2f,1.0f,0.78f,0xFF39495B,t<24?0.2f:0.0f);
-    if(t<24)cube_at(0.43f,0.49f,0.7f,0.08f,0.035f,0.22f,0xFF171717);
+    if(t<24)cube_at(0.20f,0.55f,1.20f,0.07f,0.025f,0.19f,0xFF171717);
     else cube_at(0.48f,-0.10f,0.7f,0.07f,0.025f,0.20f,0xFF171717);
     /* Family silhouettes in the doorway, revealed in the arrest shot. */
     if(t>26){person(-3,-0.2f,-1.8f,0.75f,0xFF75604C,0);person(-4,-0.2f,-1.2f,0.55f,0xFF9B7049,0);}
