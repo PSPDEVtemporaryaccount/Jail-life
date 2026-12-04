@@ -19,7 +19,7 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 #define SPHERE_LON 12
 
 static unsigned int __attribute__((aligned(16))) display_list[LIST_BYTES];
-typedef struct { unsigned int color; float x,y,z; } Vertex;
+typedef struct { float x,y,z; } Vertex;
 static Vertex cube[36];
 static Vertex sphere[SPHERE_LAT*SPHERE_LON*6];
 static unsigned int buttons_old;
@@ -28,9 +28,8 @@ static void make_meshes(void)
 {
     static const float p[8][3]={{-1,-1,-1},{1,-1,-1},{1,1,-1},{-1,1,-1},{-1,-1,1},{1,-1,1},{1,1,1},{-1,1,1}};
     static const int faces[6][6]={{0,1,2,0,2,3},{4,6,5,4,7,6},{0,4,5,0,5,1},{3,2,6,3,6,7},{0,3,7,0,7,4},{1,5,6,1,6,2}};
-    static const unsigned int shades[6]={0xFF777777,0xFF555555,0xFF666666,0xFF888888,0xFF494949,0xFF707070};
     int n=0,f,k;
-    for(f=0;f<6;f++) for(k=0;k<6;k++){int q=faces[f][k];cube[n].color=shades[f];cube[n].x=p[q][0];cube[n].y=p[q][1];cube[n].z=p[q][2];n++;}
+    for(f=0;f<6;f++) for(k=0;k<6;k++){int q=faces[f][k];cube[n].x=p[q][0];cube[n].y=p[q][1];cube[n].z=p[q][2];n++;}
     n=0;
     for(int a=0;a<SPHERE_LAT;a++){
         float v0=(float)a/(float)SPHERE_LAT, v1=(float)(a+1)/(float)SPHERE_LAT;
