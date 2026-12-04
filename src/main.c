@@ -44,7 +44,7 @@ static void make_meshes(void)
                 {sinf(p0)*cosf(t1),cosf(p0),sinf(p0)*sinf(t1)}
             };
             const int order[6]={0,1,2,0,2,3};
-            for(int k=0;k<6;k++){int q=order[k];sphere[n].color=0xFFFFFFFF;sphere[n].x=xyz[q][0];sphere[n].y=xyz[q][1];sphere[n].z=xyz[q][2];n++;}
+            for(int k=0;k<6;k++){int q=order[k];sphere[n].x=xyz[q][0];sphere[n].y=xyz[q][1];sphere[n].z=xyz[q][2];n++;}
         }
     }
 }
@@ -139,7 +139,7 @@ int main(void)
     unsigned int start_time=sceKernelGetSystemTimeLow();
     unsigned int last_time=start_time;
     int scene=0, running=1;
-    float px=0,pz=1,heading=0,walk=0;
+    float px=0,pz=1,walk=0;
     sceCtrlSetSamplingCycle(0); sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
     make_meshes(); setup_gu(); memset(&pad,0,sizeof(pad));
 
@@ -147,7 +147,8 @@ int main(void)
         unsigned int now=sceKernelGetSystemTimeLow();
         float t=(float)(now-start_time)/1000000.0f;
         float dt=(float)(now-last_time)/1000000.0f;
-        if(dt>0.05f)dt=0.05f; last_time=now;
+        if(dt>0.05f) dt=0.05f;
+        last_time=now;
         sceCtrlReadBufferPositive(&pad,1);
         if(pressed(pad.Buttons,PSP_CTRL_START)) running=0;
         if(scene<3 && pressed(pad.Buttons,PSP_CTRL_CROSS)){scene=3;start_time=now;}
@@ -193,8 +194,10 @@ int main(void)
             float side=((float)pad.Lx-128.0f)/127.0f;
             float speed=2.3f;
             px+=side*speed*dt; pz+=forward*speed*dt;
-            if(px<-4.5f)px=-4.5f;if(px>4.5f)px=4.5f;
-            if(pz<-4.5f)pz=-4.5f;if(pz>4.5f)pz=4.5f;
+            if(px<-4.5f) px=-4.5f;
+            if(px>4.5f) px=4.5f;
+            if(pz<-4.5f) pz=-4.5f;
+            if(pz>4.5f) pz=4.5f;
             walk+=fabsf(forward)+fabsf(side);
             begin_frame(0xFF171C22);
             set_camera(px+5.0f,2.7f,pz+6.0f,px,0.7f,pz-0.5f);
