@@ -1,36 +1,37 @@
-# Jail-life — Beta 0.1.0
+# Jail-life — Beta 0.2.0
 
-Jail-life is an offline PSP homebrew project written in C, targeting the **PSP-3000** first.
+Jail-life is an offline PSP homebrew project written in C for the PSP-3000 and PPSSPP.
 
-## Beta 0.1.0
+## Beta 0.2.0 — rebuilt cinematic foundation
 
-This first technical prototype establishes the PSP application, a real-time 3D scene rendered with the PSP GU, and a basic camera controller. It is **not yet the complete story or prison game**.
+This version replaces the previous 3D prototype with a deliberately simple 2D PSP GU renderer. Every frame is drawn again in the main loop; the cinematic no longer depends on the old 3D camera, depth buffer, or matrix state.
 
-### Current prototype
-- Native PSP application written in C.
-- Real-time 3D rendering through the PSP GU.
-- Simple 3D room and placeholder character.
-- Analog-stick camera orbit.
-- START exits the prototype.
-- No prerecorded cinematic video: the scene is rendered by the PSP itself.
+The cinematic currently includes:
+- A living-room opening with the protagonist and a television.
+- The breaking-news report drawn **inside the television screen**.
+- Animated character movement during the arrest, interrogation, courtroom and prison-transfer scenes.
+- The supplied story beats and French subtitles.
+- A PSP on-screen keyboard prompt for the player's name before the cinematic.
+- CROSS to replay after the cinematic and START to exit.
 
-### Planned next steps
-1. Build the first playable cinematic sequence from the supplied Jail-life story.
-2. Add character models, skeletal animation, facial expressions and dialogue.
-3. Build the prison environment and player movement.
-4. Add offline NPC routines, personalities and relationships, with simulation optimized for the PSP-3000's memory.
+## Important test status
 
-## Build
+A successful GitHub Actions build confirms compilation and artifact creation only. It does not prove runtime behavior on a physical PSP or PPSSPP. This rebuild must still be tested on-device before its visuals, OSK flow, timing and controls can be called verified.
 
-The GitHub Actions workflow builds `EBOOT.PBP` with the PSPDEV toolchain. Download it from the workflow run's **Artifacts** section and copy it to:
+## Build and install
+
+GitHub Actions builds `EBOOT.PBP`. Download the artifact named **Jail-life-Beta-0.2.0** from the workflow run, then place it at:
 
 `/PSP/GAME/Jail-life/EBOOT.PBP`
 
 ## Controls
-- Analog stick: orbit the camera.
+
+- CROSS: replay after the cinematic ends.
 - START: exit.
+- PSP OSK: enter the player name before the cinematic.
 
 ## Target
-- PSP-3000 (primary target)
-- PSP homebrew SDK / PSPSDK
-- Offline
+
+- PSP-3000 (primary)
+- PPSSPP
+- PSPSDK / PSPDEV toolchain
