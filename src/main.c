@@ -21,7 +21,7 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 static unsigned int __attribute__((aligned(16))) display_list[LIST_BYTES];
 typedef struct { float x,y,z; } Vertex;
-typedef struct { unsigned int color; float x,y; } Pixel;
+typedef struct __attribute__((aligned(16))) { unsigned int color; float x,y,z; } Pixel;
 static Vertex cube[36], sphere[LAT*LON*6];
 static Pixel text_pixels[9000] __attribute__((aligned(16)));
 static unsigned int old_buttons;
@@ -132,12 +132,12 @@ static int draw_text(const char *s,int x,int y,int scale,unsigned int color)
         if(idx>=0){
             for(int r=0;r<5;r++)for(int col=0;col<3;col++)if(font[idx][r]&(1<<(2-col))){
                 text_pixels[count].color=color;text_pixels[count].x=(float)(x+col*scale);
-                text_pixels[count].y=(float)(y+r*scale);count++;
+                text_pixels[count].y=(float)(y+r*scale);text_pixels[count].z=0.0f;count++;
             }
         }else if(c=='.'||c==','||c==':'||c=='!'||c=='?'||c=='-'||c=='\'' ){
             int on=(c=='.'||c==','||c=='!'||c==':'||c=='?');
-            if(on){text_pixels[count].color=color;text_pixels[count].x=(float)x;text_pixels[count].y=(float)(y+4*scale);count++;}
-            if(c=='-'){for(int k=0;k<3;k++){text_pixels[count].color=color;text_pixels[count].x=(float)(x+k*scale);text_pixels[count].y=(float)(y+2*scale);count++;}}
+            if(on){text_pixels[count].color=color;text_pixels[count].x=(float)x;text_pixels[count].y=(float)(y+4*scale);text_pixels[count].z=0.0f;count++;}
+            if(c=='-'){for(int k=0;k<3;k++){text_pixels[count].color=color;text_pixels[count].x=(float)(x+k*scale);text_pixels[count].y=(float)(y+2*scale);text_pixels[count].z=0.0f;count++;}}
         }
         x+=4*scale;
     }
@@ -148,8 +148,16 @@ static int draw_text(const char *s,int x,int y,int scale,unsigned int color)
 }
 static void rect2d(float x,float y,float w,float h,unsigned int c)
 {
-    typedef struct{unsigned int color;float x,y;} V2;
-    V2 v[2]={{c,x,y},{c,x+w,y+h}};
+    /* GU_VERTEX_32BITF always consumes X, Y and Z.  The old two-float
+       structure corrupted the following vertex fields and produced the
+       giant blue rectangle seen in the PSP screenshot. */
+    typedef struct __attribute__((aligned(16))) {
+        unsigned int color;
+        float x,y,z;
+    } V2;
+    V2 *v=(V2*)sceGuGetMemory(2*sizeof(V2));
+    v[0].color=c; v[0].x=x;   v[0].y=y;   v[0].z=0.0f;
+    v[1].color=c; v[1].x=x+w; v[1].y=y+h; v[1].z=0.0f;
     sceGuDisable(GU_DEPTH_TEST);
     sceGuDrawArray(GU_SPRITES,GU_COLOR_8888|GU_VERTEX_32BITF|GU_TRANSFORM_2D,2,0,v);
     sceGuEnable(GU_DEPTH_TEST);
