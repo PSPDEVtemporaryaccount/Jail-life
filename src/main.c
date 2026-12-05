@@ -381,17 +381,20 @@ static int audio_worker(SceSize args, void *argp)
 static void ask_username(void)
 {
     char entered[64];
+    unsigned short osk_in[64], osk_out[64];
+    static unsigned short osk_desc[] = {'E','N','T','R','E',' ','T','O','N',' ','N','O','M',' ','D',' ','U','T','I','L','I','S','A','T','E','U','R',0};
     memset(entered, 0, sizeof(entered));
+    memset(osk_in, 0, sizeof(osk_in));
+    memset(osk_out, 0, sizeof(osk_out));
     strncpy(entered, username, sizeof(entered)-1);
-
-    SceUtilityOskData data;
+    for (int i=0; entered[i] && i<63; i++) osk_in[i]=(unsigned char)entered[i];
     memset(&data, 0, sizeof(data));
     data.language = PSP_UTILITY_OSK_LANGUAGE_DEFAULT;
     data.lines = 1;
     data.inputtype = PSP_UTILITY_OSK_INPUTTYPE_ALL;
-    data.desc = "ENTRE TON NOM D UTILISATEUR";
-    data.intext = username;
-    data.outtext = entered;
+    data.desc = osk_desc;
+    data.intext = osk_in;
+    data.outtext = osk_out;
     data.outtextlength = sizeof(entered);
     data.result = PSP_UTILITY_OSK_RESULT_UNCHANGED;
 
@@ -399,7 +402,7 @@ static void ask_username(void)
     memset(&params, 0, sizeof(params));
     params.base.size = sizeof(params);
     params.base.language = PSP_UTILITY_OSK_LANGUAGE_DEFAULT;
-    params.base.buttonSwap = PSP_UTILITY_OSK_SWAP_DEFAULT;
+    params.base.buttonSwap = 0;
     params.base.graphicsThread = 17;
     params.base.accessThread = 19;
     params.base.fontThread = 18;
@@ -420,8 +423,9 @@ static void ask_username(void)
         sceDisplayWaitVblankStart();
     }
     if (data.result == PSP_UTILITY_OSK_RESULT_CHANGED && entered[0]) {
-        strncpy(username, entered, sizeof(username)-1);
-        username[sizeof(username)-1] = '\\0';
+        for (int i=0; i<63 && osk_out[i]; i++)
+            username[i] = (osk_out[i] >= 32 && osk_out[i] < 127) ? (char)osk_out[i] : '?';
+        username[63] = '\0';
     }
 }
 
