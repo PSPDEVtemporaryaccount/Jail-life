@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#11151b">
+<title>Jail-Life — 3D Prototype</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151b;color:#f4f2ee}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#intro{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(115deg,rgba(8,12,17,.94),rgba(17,24,32,.78)),radial-gradient(circle at 70% 30%,#53606c,#11151b);z-index:5;padding:24px}
+.panel{width:min(520px,100%);padding:30px;border:1px solid #ffffff24;background:#101820dc;backdrop-filter:blur(16px);border-radius:18px;box-shadow:0 24px 80px #0009}
+.kicker{font-size:11px;letter-spacing:.28em;color:#d4a96b;text-transform:uppercase}.panel h1{font-size:clamp(38px,9vw,66px);letter-spacing:-.06em;line-height:.95;margin:14px 0}.panel p{color:#bdc5cc;line-height:1.55}.panel input{width:100%;padding:15px 16px;border:1px solid #ffffff30;background:#0b1118;color:white;border-radius:9px;font-size:16px;margin:12px 0}.action{width:100%;padding:15px;border:0;border-radius:9px;background:#d3a66a;color:#17130e;font-weight:800;font-size:15px;letter-spacing:.08em;text-transform:uppercase}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}.topline{position:absolute;top:18px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;text-shadow:0 2px 8px #000}.pill{padding:9px 13px;background:#0c1118b8;border:1px solid #ffffff24;border-radius:99px;font-size:11px;letter-spacing:.12em}.subtitle{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);width:min(760px,88%);padding:17px 22px;background:#070b10d9;border:1px solid #ffffff22;border-radius:10px;text-align:center;font-size:clamp(14px,2.4vw,19px);line-height:1.45;box-shadow:0 10px 40px #0008}
+#controls{position:absolute;bottom:18px;left:18px;display:flex;gap:10px;pointer-events:auto}#controls button,#next{border:1px solid #ffffff35;background:#101820d9;color:white;padding:12px 15px;border-radius:9px;font-weight:700}
+#next{position:absolute;right:18px;bottom:18px;pointer-events:auto;background:#d3a66a;color:#17130e;border:0}
+#touchpad{position:absolute;right:20px;bottom:82px;width:118px;height:118px;border-radius:50%;border:1px solid #ffffff45;background:#ffffff12;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:46px;height:46px;left:35px;top:35px;border-radius:50%;background:#d3a66a99;border:1px solid #fff8}
+#notice{position:absolute;top:66px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.1em;color:#e5d4bd;text-shadow:0 2px 8px #000;text-align:center}
+@media(max-width:600px){.panel{padding:24px}.subtitle{bottom:18%;}.topline{top:10px;left:10px;right:10px}.pill{font-size:9px;padding:8px 10px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="intro"><div class="panel"><div class="kicker">Une histoire interactive en 3D</div><h1>JAIL-LIFE</h1><p>Acte I — 5 décembre. Avant de commencer, comment s'appelle ton personnage ?</p><input id="username" maxlength="18" placeholder="Nom du personnage" autocomplete="off"><button class="action" id="start">Commencer l'histoire</button><p style="font-size:11px;margin-bottom:0">Prototype 3D navigateur · Commandes tactiles et clavier</p></div></div>
+<div id="hud"><div class="topline"><div class="pill">JAIL-LIFE <span style="color:#d3a66a">/ ACTE I</span></div><div class="pill" id="clock">13:57</div></div><div id="notice">EXPLORE LA PIÈCE · GLISSE POUR REGARDER</div><div class="subtitle" id="subtitle">...</div><div id="controls"><button id="pause">Ⅱ Pause</button><button id="replay">↺ Revoir</button></div><button id="next">Continuer →</button><div id="touchpad"><div id="stick"></div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa3a8);scene.fog=new THREE.Fog(0x9aa3a8,17,34);
+const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,100);camera.position.set(0,2.5,8);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce7f1,0x51483e,2.0));
+const key=new THREE.DirectionalLight(0xffe0b7,3.0);key.position.set(-4,7,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+const fill=new THREE.PointLight(0x8eabc9,22,18);fill.position.set(4,3,-4);scene.add(fill);
+function mat(color,rough=.8,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+function box(w,h,d,m,x,y,z,rz=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function sphere(r,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;scene.add(o);return o}
+function cyl(rt,rb,h,m,x,y,z,seg=24){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+const wall=mat(0xc9c3b8),floor=mat(0x5b5148),wood=mat(0x684d39),fabric=mat(0x39434b),leather=mat(0x57483e),black=mat(0x171b20,.45),glass=new THREE.MeshStandardMaterial({color:0x9eb7c8,roughness:.2,metalness:.1});
+box(18,.25,15,floor,0,-.15,0);box(18,6,.22,wall,0,2.85,-7.3);box(.22,6,15,wall,-9,2.85,0);box(.22,6,15,wall,9,2.85,0);box(18,6,.22,wall,0,2.85,7.3);
+box(18,.18,15,mat(0xeee9df),0,5.9,0);
+for(let i=-8;i<=8;i+=1.2)box(.012,.012,14,mat(0x75675c),i,-.018,0);
+const rug=box(7,.06,4.5,mat(0x77716b),0,.02,1.4);rug.rotation.y=.08;
+box(4.7,.85,1.45,fabric,0,.62,3.5);box(4.7,.55,.42,fabric,0,1.05,4.15);for(let x of [-1.6,0,1.6])box(1.25,.25,1.05,mat(0x4c5860),x,1.18,3.52);
+for(let x of [-2,2])for(let z of [3.05,3.95])box(.13,.5,.13,wood,x,.25,z);
+box(2.6,.18,1.35,wood,0,.62,.65);for(let x of [-1,1])for(let z of [.2,1.1])box(.09,.62,.09,wood,x,.31,z);
+box(3.6,2.1,.18,wood,0,3.3,-7.12);box(3.3,1.83,.08,black,0,3.3,-6.99);
+const tvCanvas=document.createElement('canvas');tvCanvas.width=1024;tvCanvas.height=512;const ctx=tvCanvas.getContext('2d');
+function tvFrame(t){ctx.fillStyle='#111b27';ctx.fillRect(0,0,1024,512);ctx.fillStyle='#c13b31';ctx.fillRect(0,0,185,512);ctx.fillStyle='#fff';ctx.font='bold 54px Arial';ctx.fillText('INFO 24',28,88);ctx.fillStyle='#e7e5df';ctx.font='bold 48px Arial';ctx.fillText('FLASH INFO',225,90);ctx.fillStyle='#c33b31';ctx.fillRect(225,125,730,6);ctx.font='bold 39px Arial';ctx.fillStyle='#fff';ctx.fillText('BRAQUAGE DE BANQUE',225,210);ctx.font='30px Arial';ctx.fillText('Une enquête fédérale est ouverte.',225,275);ctx.fillText('Une analyse ADN relance l’affaire.',225,330);ctx.fillStyle='#d2a66a';ctx.font='bold 26px Arial';ctx.fillText('13:12  •  ÉDITION SPÉCIALE',225,435);ctx.fillStyle='#f4f4f4';ctx.fillRect((t*80)%1024,480,180,8);}
+const tvTex=new THREE.CanvasTexture(tvCanvas);const screen=new THREE.Mesh(new THREE.PlaneGeometry(3.25,1.78),new THREE.MeshBasicMaterial({map:tvTex}));screen.position.set(0,3.3,-6.93);scene.add(screen);tvFrame(0);
+box(3.9,.35,.5,wood,0,2.1,-7.05);box(.22,.6,.35,black,-1.45,1.8,-7.05);box(.22,.6,.35,black,1.45,1.8,-7.05);
+box(2.6,2.8,.15,wood,-5,2.9,-7.12);box(2.25,2.45,.06,glass,-5,2.9,-7.02);box(.06,2.5,.1,wood,-5,2.9,-6.95);box(2.3,.06,.1,wood,-5,2.9,-6.95);
+for(let i=0;i<5;i++){const p=box(.08,.08,.08,mat(0x9a8b7b),-7+i*.85,1.8,-6.7);p.rotation.y=.3}
+box(1.7,.08,.75,wood,5,.9,-4.8);for(let x of [4.3,5.7])box(.08,.9,.08,wood,x,.45,-4.8);box(1.2,.1,.5,mat(0x333a3c),5,1.05,-4.8);
+for(let i=0;i<3;i++){cyl(.14,.14,.08,mat([0x9b6c42,0x8d8d85,0x4f6b58][i]),4.6+i*.4,1.15,-4.8)}
+function limb(parent,a,b,r,m){const mid=new THREE.Vector3().addVectors(a,b).multiplyScalar(.5);const len=a.distanceTo(b);const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.01,len-r*2),4,10),m);o.position.copy(mid);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3().subVectors(b,a).normalize());o.castShadow=true;parent.add(o);return o}
+function person(x,z,shirt,pants,scale=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);const skin=mat(0xb98568),cloth=mat(shirt),trousers=mat(pants),shoes=mat(0x24272b);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.55,6,16),cloth);torso.position.y=1.28;torso.castShadow=true;g.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.24,24,18),skin);head.position.set(0,2.05,0);head.castShadow=true;g.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.245,20,12,0,Math.PI*2,0,Math.PI*.52),mat(0x302722));hair.position.set(0,2.14,-.01);g.add(hair);
+for(const s of [-1,1]){limb(g,new THREE.Vector3(s*.28,1.55,0),new THREE.Vector3(s*.4,.92,.05),.105,cloth);limb(g,new THREE.Vector3(s*.14,.83,0),new THREE.Vector3(s*.16,.23,0),.13,trousers);const foot=new THREE.Mesh(new THREE.BoxGeometry(.24,.13,.38),shoes);foot.position.set(s*.16,.1,.1);g.add(foot)}
+return {group:g,head,torso};}
+const hero=person(0,3.15,0x3c5664,0x282e36,1.04);hero.group.rotation.y=Math.PI;
+hero.group.position.y=.35;hero.group.rotation.x=.15;
+const remote=box(.16,.055,.32,black,.15,1.62,3.02);remote.rotation.x=.2;
+const wife=person(-3.2,-1.4,0x8c6b72,0x373a45,1);wife.group.rotation.y=0;
+const son=person(-2.2,-1.7,0x667b8e,0x343b46,.78);son.group.rotation.y=.2;
+const agents=[person(-7,1.0,0x202c38,0x20242a,1.02),person(-7,-.5,0x263542,0x20242a,1.02)];agents.forEach(a=>a.group.rotation.y=Math.PI/2);
+const door=box(1.7,3.5,.18,wood,8,.0,2.5);const knob=sphere(.07,mat(0xc5a66c,.25,.7),7.35,1.6,2.52);
+const ambientDust=[];for(let i=0;i<80;i++){const d=sphere(.012,mat(0xd5c8ac,.9), (Math.random()-.5)*12,Math.random()*5,(Math.random()-.5)*12);d.material.transparent=true;d.material.opacity=.16;ambientDust.push(d)}
+let mode='intro',paused=false,elapsed=0,phase=0,username='';let targetCam=new THREE.Vector3(0,2.5,8),targetLook=new THREE.Vector3(0,1.5,0),look=new THREE.Vector3(0,1.5,0),yaw=0,pitch=0,move={x:0,y:0};
+const subtitle=document.querySelector('#subtitle'),clock=document.querySelector('#clock'),next=document.querySelector('#next'),notice=document.querySelector('#notice');
+const lines=[
+[0, '13:57. Le salon est calme. '+ 'Tu somnoles sur le canapé, la télécommande entre les dents.'],
+[5, 'À la télévision : « Un braquage de banque a été signalé à 13:12. »'],
+[10, '« Les caméras ont été figées par une substance noire. Trois morts et douze blessés sont signalés. »'],
+[16, '« Une mèche de cheveux noirs a été retrouvée sur place. L’analyse ADN correspond à '+ 'NOM'+'. »'],
+[22, 'Tu te réveilles brusquement. La télécommande tombe sur le sol.'],
+[29, 'Tu te souviens : à 12:33, tu étais à table. À 13:12, tu venais juste de prendre ton dessert.'],
+[37, '14:06. Des agents du FBI arrivent devant la maison.'],
+[44, 'Ta femme et ton fils assistent à la scène. Tu es trop stressé pour prononcer un mot.'],
+[52, 'Les agents t’emmènent pour un interrogatoire. Fin de cette séquence.']
+];
+function setLine(text){subtitle.textContent=text}
+function begin(){username=document.querySelector('#username').value.trim()||'Inconnu';document.querySelector('#intro').style.display='none';document.querySelector('#hud').style.display='block';mode='cinematic';elapsed=0;phase=0;setLine(lines[0][1].replace('NOM',username));next.textContent='Passer à la suite →';}
+document.querySelector('#start').addEventListener('click',begin);document.querySelector('#username').addEventListener('keydown',e=>{if(e.key==='Enter')begin()});
+function reset(){elapsed=0;phase=0;mode='cinematic';paused=false;hero.group.position.set(0,.35,3.15);remote.position.set(.15,1.62,3.02);agents.forEach(a=>a.group.position.x=-7);wife.group.position.set(-3.2,0,-1.4);son.group.position.set(-2.2,0,-1.7);next.textContent='Passer à la suite →';}
+document.querySelector('#replay').onclick=reset;
+document.querySelector('#pause').onclick=()=>{paused=!paused;document.querySelector('#pause').textContent=paused?'▶ Reprendre':'Ⅱ Pause'};
+next.onclick=()=>{if(mode==='cinematic'&&elapsed<52){elapsed=52;phase=lines.length-1;setLine(lines.at(-1)[1]);clock.textContent='14:06';next.textContent='Explorer le salon →'}else{mode='explore';notice.textContent='EXPLORATION LIBRE · JOYSTICK / WASD';subtitle.textContent='Tu peux maintenant explorer le salon. La suite de l’histoire arrivera dans une prochaine version.';next.style.display='none';}};
+function updateCinematic(dt){elapsed+=dt;let idx=0;for(let i=0;i<lines.length;i++)if(elapsed>=lines[i][0])idx=i;if(idx!==phase){phase=idx;setLine(lines[idx][1].replace('NOM',username));}
+clock.textContent=elapsed<37?'13:57':'14:06';
+if(elapsed>20){remote.position.y=Math.max(.08,1.62-(elapsed-20)*.65);remote.rotation.x+=(dt*2);remote.rotation.z+=(dt*1.1)}
+if(elapsed>37){const t=Math.min(1,(elapsed-37)/5);agents.forEach((a,i)=>{a.group.position.x=-7+t*4.2;a.group.position.z=1.0-i*1.5});door.rotation.y=-Math.min(1,(elapsed-37)/2)*.9;wife.group.rotation.y=Math.sin(elapsed*1.1)*.12;son.group.rotation.y=-.2}
+if(elapsed>44){hero.group.rotation.y=Math.PI+Math.min(.4,(elapsed-44)*.03);wife.group.rotation.y=.3;son.group.rotation.y=.35}
+const camTarget=elapsed<5?new THREE.Vector3(2.8,2.45,6.6):elapsed<20?new THREE.Vector3(0,2.65,2.1):elapsed<37?new THREE.Vector3(-2,2.8,5.5):new THREE.Vector3(3.2,2.5,5.7);
+targetCam.lerp(camTarget,Math.min(1,dt*.6));targetLook.lerp(new THREE.Vector3(0,1.3,0),Math.min(1,dt));}
+let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointermove',e=>{if(!dragging||mode!=='explore')return;yaw-=(e.clientX-lastX)*.004;pitch=Math.max(-.55,Math.min(.55,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY});
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const pad=document.querySelector('#touchpad'),stick=document.querySelector('#stick');let padOn=false;pad.addEventListener('pointerdown',e=>{padOn=true;pad.setPointerCapture(e.pointerId);padMove(e)});pad.addEventListener('pointermove',e=>{if(padOn)padMove(e)});pad.addEventListener('pointerup',()=>{padOn=false;move={x:0,y:0};stick.style.transform='translate(0,0)'});function padMove(e){const r=pad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),x=dx/len*Math.min(34,len),y=dy/len*Math.min(34,len);move={x:x/34,y:y/34};stick.style.transform='translate('+x+'px,'+y+'px)'}
+function animate(t){requestAnimationFrame(animate);const dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;if(!paused){if(mode==='cinematic')updateCinematic(dt);if(mode==='explore'){const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-move.y;const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;const dir=new THREE.Vector3(side,0,-f).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);hero.group.position.addScaledVector(dir,dt*2.1);hero.group.position.x=THREE.MathUtils.clamp(hero.group.position.x,-7.5,7.5);hero.group.position.z=THREE.MathUtils.clamp(hero.group.position.z,-5.8,5.8);camera.position.x=THREE.MathUtils.damp(camera.position.x,hero.group.position.x+Math.sin(yaw)*6,4,dt);camera.position.z=THREE.MathUtils.damp(camera.position.z,hero.group.position.z+Math.cos(yaw)*6,4,dt);camera.position.y=2.8+pitch*2;look.set(hero.group.position.x,1.4,hero.group.position.z);}}
+for(let i=0;i<ambientDust.length;i++){ambientDust[i].position.y+=Math.sin(t*.0003+i)*.0005}
+tvFrame(t/1000);tvTex.needsUpdate=true;
+if(mode==='cinematic'){camera.position.lerp(targetCam,Math.min(1,dt*1.6));look.lerp(targetLook,Math.min(1,dt*1.6));}camera.lookAt(look);renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
+</script>
+</body></html>
