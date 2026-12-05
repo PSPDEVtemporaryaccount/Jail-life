@@ -4,6 +4,7 @@
 #include <pspgum.h>
 #include <pspctrl.h>
 #include <pspaudio.h>
+#include <psputility.h>
 #include <math.h>
 #include <string.h>
 #include <stdio.h>
@@ -30,6 +31,7 @@ static unsigned int old_buttons;
 static volatile int audio_running = 1;
 static volatile float cinematic_time = 0.0f;
 static int audio_channel = -1;
+static char username[64] = "JOUEUR";
 static SceUID audio_thread_id = -1;
 
 static void make_meshes(void)
@@ -376,11 +378,58 @@ static int audio_worker(SceSize args, void *argp)
     return 0;
 }
 
+static void ask_username(void)
+{
+    char entered[64];
+    memset(entered, 0, sizeof(entered));
+    strncpy(entered, username, sizeof(entered)-1);
+
+    SceUtilityOskData data;
+    memset(&data, 0, sizeof(data));
+    data.language = PSP_UTILITY_OSK_LANGUAGE_DEFAULT;
+    data.lines = 1;
+    data.inputtype = PSP_UTILITY_OSK_INPUTTYPE_ALL;
+    data.desc = "ENTRE TON NOM D UTILISATEUR";
+    data.intext = username;
+    data.outtext = entered;
+    data.outtextlength = sizeof(entered);
+    data.result = PSP_UTILITY_OSK_RESULT_UNCHANGED;
+
+    SceUtilityOskParams params;
+    memset(&params, 0, sizeof(params));
+    params.base.size = sizeof(params);
+    params.base.language = PSP_UTILITY_OSK_LANGUAGE_DEFAULT;
+    params.base.buttonSwap = PSP_UTILITY_OSK_SWAP_DEFAULT;
+    params.base.graphicsThread = 17;
+    params.base.accessThread = 19;
+    params.base.fontThread = 18;
+    params.base.soundThread = 16;
+    params.datacount = 1;
+    params.data = &data;
+
+    if (sceUtilityOskInitStart(&params) < 0) return;
+    int shutdown_started = 0;
+    for (;;) {
+        int status = sceUtilityOskGetStatus();
+        if (status == PSP_UTILITY_DIALOG_NONE) break;
+        sceUtilityOskUpdate(1);
+        if (status == PSP_UTILITY_DIALOG_QUIT && !shutdown_started) {
+            sceUtilityOskShutdownStart();
+            shutdown_started = 1;
+        }
+        sceDisplayWaitVblankStart();
+    }
+    if (data.result == PSP_UTILITY_OSK_RESULT_CHANGED && entered[0]) {
+        strncpy(username, entered, sizeof(username)-1);
+        username[sizeof(username)-1] = '\\0';
+    }
+}
+
 int main(void)
 {
     SceCtrlData pad;memset(&pad,0,sizeof(pad));
     sceCtrlSetSamplingCycle(0);sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
-    make_meshes();setup();
+    make_meshes();setup();ask_username();
     audio_thread_id=sceKernelCreateThread("JailLifeAudio",audio_worker,0x18,0x10000,PSP_THREAD_ATTR_USER,NULL);
     if(audio_thread_id>=0) sceKernelStartThread(audio_thread_id,0,NULL);
     unsigned int start=sceKernelGetSystemTimeLow(),last=start;
@@ -397,6 +446,7 @@ int main(void)
         if(t>84.0f)t=84.0f;
         int scene=(t<28)?0:((t<36)?1:((t<42)?2:((t<72)?3:4)));
         if(scene==0){frame_start(0xFF211A17);camera(4.0f+0.4f*sinf(t*0.18f),2.6f,6.0f,0,0.7f,0.2f);draw_living(t);
+            if(t<4.0f){draw_text("JOUEUR",16,34,1,0xFFFFFFFF);draw_text(username,16,44,2,0xFFFFFFFF);}
             if(t>=4.0f && t<20.0f){draw_news_report(t);draw_text("REPORTAGE EN DIRECT",20,258,1,0xFFFFFFFF);}
         }
         else if(scene==1){frame_start(0xFF211A17);camera(5.5f+0.22f*sinf(t*0.8f),2.6f,5.5f,0,0.8f,-1.8f);draw_arrest(t);}
