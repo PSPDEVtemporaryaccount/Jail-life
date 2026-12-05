@@ -2,7 +2,7 @@ name: Build Jail-life PSP
 
 on:
   push:
-    branches: [main]
+    branches: [main, rebuild-beta-0.2.0]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -15,14 +15,15 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Build EBOOT.PBP
+      - name: Clean build EBOOT.PBP
         run: |
-          make clean || true
+          make clean
           make
+          test -s EBOOT.PBP
       - name: Upload PSP build
         uses: actions/upload-artifact@v4
         with:
-          name: Jail-life-Beta-0.1.1
+          name: Jail-life-Beta-0.2.0
           path: EBOOT.PBP
           if-no-files-found: error
           retention-days: 30
