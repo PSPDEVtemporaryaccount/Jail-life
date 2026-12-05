@@ -388,6 +388,7 @@ static void ask_username(void)
     memset(osk_out, 0, sizeof(osk_out));
     strncpy(entered, username, sizeof(entered)-1);
     for (int i=0; entered[i] && i<63; i++) osk_in[i]=(unsigned char)entered[i];
+    SceUtilityOskData data;
     memset(&data, 0, sizeof(data));
     data.language = PSP_UTILITY_OSK_LANGUAGE_DEFAULT;
     data.lines = 1;
@@ -422,7 +423,7 @@ static void ask_username(void)
         }
         sceDisplayWaitVblankStart();
     }
-    if (data.result == PSP_UTILITY_OSK_RESULT_CHANGED && entered[0]) {
+    if (data.result == PSP_UTILITY_OSK_RESULT_CHANGED && osk_out[0]) {
         for (int i=0; i<63 && osk_out[i]; i++)
             username[i] = (osk_out[i] >= 32 && osk_out[i] < 127) ? (char)osk_out[i] : '?';
         username[63] = '\0';
