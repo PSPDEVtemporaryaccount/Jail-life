@@ -22,7 +22,7 @@ jobs:
       - name: Upload PSP build
         uses: actions/upload-artifact@v4
         with:
-          name: Jail-life-Beta-0.1.0
+          name: Jail-life-Beta-0.1.1
           path: EBOOT.PBP
           if-no-files-found: error
           retention-days: 30
